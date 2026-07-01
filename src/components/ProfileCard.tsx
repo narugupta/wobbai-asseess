@@ -1,57 +1,129 @@
-import { useNavigate } from "react-router-dom";
+import { memo } from "react";
+import { ArrowRight, ExternalLink, Eye, Heart, UsersRound } from "lucide-react";
+import { Link } from "react-router-dom";
+import { AddToListButton } from "@/components/AddToListButton";
+import { PlatformBadge } from "@/components/PlatformBadge";
+import { VerifiedBadge } from "@/components/VerifiedBadge";
 import type { Platform, UserProfileSummary } from "@/types";
-import { VerifiedBadge } from "./VerifiedBadge";
+import {
+  formatCompactNumber,
+  formatEngagementRate,
+} from "@/utils/formatters";
 
 interface ProfileCardProps {
   profile: UserProfileSummary;
   platform: Platform;
-  searchQuery: string;
-  onProfileClick?: (username: string) => void;
 }
 
-function formatFollowersLocal(count: number) {
-  if (count >= 1000000) return (count / 1000000).toFixed(1) + "M followers";
-  if (count >= 1000) return (count / 1000).toFixed(0) + "K followers";
-  return count + " followers";
+function getInitials(name: string): string {
+  return name
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("");
 }
 
-export function ProfileCard({
-  profile,
-  platform,
-  searchQuery,
-  onProfileClick,
-}: ProfileCardProps) {
-  const navigate = useNavigate();
-
-  const handleClick = () => {
-    if (onProfileClick) onProfileClick(profile.username);
-    navigate(`/profile/${profile.username}?platform=${platform}`);
-  };
+function ProfileCardComponent({ profile, platform }: ProfileCardProps) {
+  const profilePath = `/profile/${encodeURIComponent(
+    profile.username
+  )}?platform=${platform}`;
 
   return (
-    <div
-      onClick={handleClick}
-      className="flex items-center gap-3 p-3 border border-gray-300 mb-2 cursor-pointer hover:bg-gray-50 w-[700px]"
-      data-search={searchQuery}
-    >
-      <img src={profile.picture} className="w-12 h-12 rounded-full" />
-      <div className="text-left flex-1">
-        <div className="font-bold">
-          @{profile.username}
-          <VerifiedBadge verified={profile.is_verified} />
+    <article className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-sky-200 hover:shadow-md">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+        {profile.picture ? (
+          <img
+            src={profile.picture}
+            alt=""
+            className="size-16 shrink-0 rounded-full border border-gray-200 object-cover"
+            loading="lazy"
+          />
+        ) : (
+          <div className="flex size-16 shrink-0 items-center justify-center rounded-full bg-gray-100 text-lg font-bold text-gray-500">
+            {getInitials(profile.fullname)}
+          </div>
+        )}
+
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <PlatformBadge platform={platform} />
+            {profile.is_verified && <VerifiedBadge verified />}
+          </div>
+
+          <Link
+            to={profilePath}
+            className="mt-3 block text-lg font-bold leading-tight text-gray-950 hover:text-sky-700"
+          >
+            {profile.fullname}
+          </Link>
+          <p className="mt-1 truncate text-sm text-gray-500">
+            @{profile.handle ?? profile.username}
+          </p>
         </div>
-        <div className="text-sm text-gray-600">{profile.fullname}</div>
-        <div className="text-sm">{formatFollowersLocal(profile.followers)}</div>
+
+        <AddToListButton
+          profile={profile}
+          platform={platform}
+          className="w-full sm:w-auto"
+        />
       </div>
-      {/* TODO: candidates must implement Add to List feature */}
-      {/* TODO: candidates must implement Add to List feature */}
-      <button
-        disabled
-        className="px-3 py-1 bg-gray-300 text-gray-500 text-sm rounded cursor-not-allowed"
-        onClick={(e) => e.stopPropagation()}
-      >
-        Add to List
-      </button>
-    </div>
+
+      <dl className="mt-5 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+        <div className="rounded-lg bg-gray-50 p-3">
+          <dt className="flex items-center gap-1.5 text-xs font-medium text-gray-500">
+            <UsersRound className="size-3.5" aria-hidden="true" />
+            Followers
+          </dt>
+          <dd className="mt-1 font-bold text-gray-950">
+            {formatCompactNumber(profile.followers)}
+          </dd>
+        </div>
+        <div className="rounded-lg bg-gray-50 p-3">
+          <dt className="flex items-center gap-1.5 text-xs font-medium text-gray-500">
+            <Heart className="size-3.5" aria-hidden="true" />
+            Engagement
+          </dt>
+          <dd className="mt-1 font-bold text-gray-950">
+            {formatEngagementRate(profile.engagement_rate)}
+          </dd>
+        </div>
+        <div className="rounded-lg bg-gray-50 p-3 max-sm:col-span-2">
+          <dt className="flex items-center gap-1.5 text-xs font-medium text-gray-500">
+            <Eye className="size-3.5" aria-hidden="true" />
+            Avg views
+          </dt>
+          <dd className="mt-1 font-bold text-gray-950">
+            {formatCompactNumber(profile.avg_views)}
+          </dd>
+        </div>
+      </dl>
+
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-4">
+        {profile.url ? (
+          <a
+            href={profile.url}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-gray-500 hover:text-sky-700"
+          >
+            Platform
+            <ExternalLink className="size-4" aria-hidden="true" />
+          </a>
+        ) : (
+          <span className="text-sm text-gray-400">Platform link unavailable</span>
+        )}
+
+        <Link
+          to={profilePath}
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-gray-950 hover:text-sky-700"
+        >
+          View details
+          <ArrowRight className="size-4" aria-hidden="true" />
+        </Link>
+      </div>
+    </article>
   );
 }
+
+export const ProfileCard = memo(ProfileCardComponent);
