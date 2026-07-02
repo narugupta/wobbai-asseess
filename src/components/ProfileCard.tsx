@@ -28,48 +28,60 @@ function ProfileCardComponent({ profile, platform }: ProfileCardProps) {
   const profilePath = `/profile/${encodeURIComponent(
     profile.username
   )}?platform=${platform}`;
+  const handle = profile.handle ?? profile.username;
+  const hasAvgViews =
+    typeof profile.avg_views === "number" && !Number.isNaN(profile.avg_views);
 
   return (
-    <article className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-sky-200 hover:shadow-md">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-        {profile.picture ? (
-          <img
-            src={profile.picture}
-            alt=""
-            className="size-16 shrink-0 rounded-full border border-gray-200 object-cover"
-            loading="lazy"
-          />
-        ) : (
-          <div className="flex size-16 shrink-0 items-center justify-center rounded-full bg-gray-100 text-lg font-bold text-gray-500">
-            {getInitials(profile.fullname)}
-          </div>
-        )}
+    <article className="flex h-full flex-col rounded-lg border border-gray-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-sky-200 hover:shadow-md">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
+          {profile.picture ? (
+            <img
+              src={profile.picture}
+              alt=""
+              className="size-16 shrink-0 rounded-full border border-gray-200 object-cover"
+              loading="lazy"
+            />
+          ) : (
+            <div className="flex size-16 shrink-0 items-center justify-center rounded-full bg-gray-100 text-lg font-bold text-gray-500">
+              {getInitials(profile.fullname)}
+            </div>
+          )}
 
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <PlatformBadge platform={platform} />
-            {profile.is_verified && <VerifiedBadge verified />}
-          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <PlatformBadge platform={platform} />
+              {profile.is_verified && <VerifiedBadge verified />}
+            </div>
 
-          <Link
-            to={profilePath}
-            className="mt-3 block text-lg font-bold leading-tight text-gray-950 hover:text-sky-700"
-          >
-            {profile.fullname}
-          </Link>
-          <p className="mt-1 truncate text-sm text-gray-500">
-            @{profile.handle ?? profile.username}
-          </p>
+            <Link
+              to={profilePath}
+              className="mt-3 line-clamp-2 min-h-[2.75rem] text-lg font-bold leading-tight text-gray-950 hover:text-sky-700"
+            >
+              {profile.fullname}
+            </Link>
+            <p
+              className="mt-1 truncate text-sm text-gray-500"
+              title={`@${handle}`}
+            >
+              @{handle}
+            </p>
+          </div>
         </div>
 
         <AddToListButton
           profile={profile}
           platform={platform}
-          className="w-full sm:w-auto"
+          className="shrink-0 whitespace-nowrap"
         />
       </div>
 
-      <dl className="mt-5 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+      <dl
+        className={`mt-5 grid gap-3 text-sm ${
+          hasAvgViews ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2"
+        }`}
+      >
         <div className="rounded-lg bg-gray-50 p-3">
           <dt className="flex items-center gap-1.5 text-xs font-medium text-gray-500">
             <UsersRound className="size-3.5" aria-hidden="true" />
@@ -88,18 +100,20 @@ function ProfileCardComponent({ profile, platform }: ProfileCardProps) {
             {formatEngagementRate(profile.engagement_rate)}
           </dd>
         </div>
-        <div className="rounded-lg bg-gray-50 p-3 max-sm:col-span-2">
-          <dt className="flex items-center gap-1.5 text-xs font-medium text-gray-500">
-            <Eye className="size-3.5" aria-hidden="true" />
-            Avg views
-          </dt>
-          <dd className="mt-1 font-bold text-gray-950">
-            {formatCompactNumber(profile.avg_views)}
-          </dd>
-        </div>
+        {hasAvgViews && (
+          <div className="rounded-lg bg-gray-50 p-3 max-sm:col-span-2">
+            <dt className="flex items-center gap-1.5 text-xs font-medium text-gray-500">
+              <Eye className="size-3.5" aria-hidden="true" />
+              Avg views
+            </dt>
+            <dd className="mt-1 font-bold text-gray-950">
+              {formatCompactNumber(profile.avg_views)}
+            </dd>
+          </div>
+        )}
       </dl>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-4">
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-4">
         {profile.url ? (
           <a
             href={profile.url}
